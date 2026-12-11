@@ -120,7 +120,7 @@ footer button{background:none;border:0;padding:8px 0;color:var(--mut);text-decor
     <p>Írd be a közös kódot, és válaszd ki, ki vagy. Csak egyszer kell, utána a telefon megjegyzi.</p>
     <input id="code" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Közös kód" aria-label="Közös kód">
     <p class="lockq">Ki vagy?</p>
-    <div class="pick" role="group" aria-label="Ki vagy?"><button type="button" data-pick="richie" aria-pressed="false">Ricsi</button><button type="button" data-pick="grincs" aria-pressed="false">A Grincs</button></div>
+    <div class="pick" role="group" aria-label="Ki vagy?"><button type="button" data-pick="richie" aria-pressed="false">A Mikulás</button><button type="button" data-pick="grincs" aria-pressed="false">A Grincs</button></div>
     <button class="btn">Belépés</button>
     <p class="err" id="lockerr" aria-live="polite"></p>
   </form>
@@ -130,22 +130,22 @@ footer button{background:none;border:0;padding:8px 0;color:var(--mut);text-decor
   <div class="wrap">
     <div>
       <h1>A Grincs pontgyűjtője</h1>
-      <p>Karácsonyi különkiadás · Ricsi &amp; a Grincs</p>
+      <p>Karácsonyi különkiadás · a Mikulás &amp; a Grincs</p>
     </div>
     <div class="who" id="whoami"></div>
   </div>
 </header>
 
 <div class="scores">
-  <button class="score" data-acct="richie" aria-pressed="true"><span class="nm">Ricsi</span><span class="num" id="b-richie">–</span><small>pontot gyűjtött a Grincs szabályai szerint</small></button>
-  <button class="score" data-acct="grincs" aria-pressed="false"><span class="nm">A Grincs</span><span class="num" id="b-grincs">–</span><small>pontot gyűjtött Ricsi szabályai szerint</small></button>
+  <button class="score" data-acct="richie" aria-pressed="true"><span class="nm">A Mikulás</span><span class="num" id="b-richie">–</span><small>pontot gyűjtött a Grincs szabályai szerint</small></button>
+  <button class="score" data-acct="grincs" aria-pressed="false"><span class="nm">A Grincs</span><span class="num" id="b-grincs">–</span><small>pontot gyűjtött a Mikulás szabályai szerint</small></button>
 </div>
 <p id="status" aria-live="polite">Kapcsolódás…</p>
 
 <main class="panel">
   <div class="wrap">
     <div class="ph">
-      <div><h2 id="ph2">Ricsi pontjai</h2><p class="sub" id="phsub"></p></div>
+      <div><h2 id="ph2">A Mikulás pontjai</h2><p class="sub" id="phsub"></p></div>
       <button class="btn" id="edit">Szabályok szerkesztése</button>
     </div>
     <div class="cols" id="cols"><p class="sub">Szabályok betöltése…</p></div>
@@ -183,7 +183,7 @@ const fdb = getFirestore(initializeApp(firebaseConfig));
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-const NAME={richie:'Ricsi',grincs:'a Grincs'};
+const NAME={richie:'a Mikulás',grincs:'a Grincs'};
 const fmt=n=>(n>0?'+':n<0?'−':'')+Math.abs(n);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const when=t=>t?new Date(t).toLocaleString('hu-HU',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
@@ -203,7 +203,7 @@ async function roomId(code){
 const canScore=a=>!!me&&a!==me;      // pontot adni/levonni csak a másiknak lehet
 const canRedeem=a=>!!me&&a===me;     // jutalmat beváltani csak a saját pontjaiból
 const canEditRules=a=>!!me&&a!==me;  // a szabályokat az írja, aki a pontokat adja
-const OTHER={richie:'a Grincs',grincs:'Ricsi'};
+const OTHER={richie:'a Grincs',grincs:'a Mikulás'};
 function setStatus(t){$('#status').textContent=t}
 function items(a,type){return catalog.filter(c=>c.acct===a&&c.type===type).sort((x,y)=>(x.order??0)-(y.order??0)||(x.pts??0)-(y.pts??0))}
 function bal(a){return entries.reduce((s,e)=>s+(e.acct===a?(+e.delta||0):0),0)}
@@ -217,7 +217,7 @@ function renderScores(){
     if(entReady)prev[a]=b;
     document.querySelector(`.score[data-acct=${a}]`).setAttribute('aria-pressed',a===tab);
   }
-  $('#whoami').innerHTML=me?'Belépve: <b>'+esc(me==='richie'?'Ricsi':'a Grincs')+'</b>':'';
+  $('#whoami').innerHTML=me?'Belépve: <b>'+esc(me==='richie'?'a Mikulás':'a Grincs')+'</b>':'';
 }
 
 function sec(a,type,title,b){
@@ -234,7 +234,7 @@ function sec(a,type,title,b){
     return `<button class="row ${type}" data-act="${esc(c.id)}"><span class="pts">${fmt(type==='penalty'?-p:p)}</span><span>${esc(c.text)}</span><span class="go">${type==='penalty'?'Levon':'Jár'}</span></button>`;
   }).join('');
   const own=type==='reward'?canRedeem(a):canScore(a);
-  const hint=edit?'':!own?(type==='reward'?`<p class="hint">Ezeket ${a==='richie'?'Ricsi':'a Grincs'} válthatja be a saját pontjaiból.</p>`:`<p class="hint">Ezeket a pontokat ${OTHER[a]} adja vagy vonja le.</p>`):type==='reward'?'<p class="hint">Koppints egy jutalomra a beváltáshoz.</p>':'<p class="hint">Koppints egy sorra, és már jár (vagy megy) a pont.</p>';
+  const hint=edit?'':!own?(type==='reward'?`<p class="hint">Ezeket ${a==='richie'?'a Mikulás':'a Grincs'} válthatja be a saját pontjaiból.</p>`:`<p class="hint">Ezeket a pontokat ${OTHER[a]} adja vagy vonja le.</p>`):type==='reward'?'<p class="hint">Koppints egy jutalomra a beváltáshoz.</p>':'<p class="hint">Koppints egy sorra, és már jár (vagy megy) a pont.</p>';
   return `<section><h3>${title}</h3>${hint}<div class="list">${rows}</div></section>`;
 }
 function textSec(a,type,title){
@@ -246,8 +246,8 @@ function textSec(a,type,title){
 }
 function renderPanel(){
   const a=tab,b=bal(a);
-  $('#ph2').textContent=a==='richie'?'Ricsi pontjai':'A Grincs pontjai';
-  $('#phsub').textContent=a==='richie'?'A szabályokat a Grincs hozza, reklamációt nem fogadunk!':'Ricsi szabályai szerint.';
+  $('#ph2').textContent=a==='richie'?'A Mikulás pontjai':'A Grincs pontjai';
+  $('#phsub').textContent=a==='richie'?'A szabályokat a Grincs hozza, reklamációt nem fogadunk!':'A Mikulás szabályai szerint.';
   if(edit&&!canEditRules(a))edit=false;
   $('#edit').hidden=!canEditRules(a);
   $('#edit').textContent=edit?'Kész':'Szabályok szerkesztése';
@@ -282,7 +282,10 @@ const FIXES=[
   {id:'g-e4',old:['Ha a „mi a baj?” kérdésre nem „semmi” a válasz, hanem az igazság.','Ha a „mi a baj?” kérdésre nem „semmi” a válasz.'],text:'Ha a „mi a baj?” kérdésre a „semmi” helyett elmondod, mi bánt.'},
   {id:'g-p3',old:'Ha a Grincs-szabályokat menet közben átírod.',text:'Ha pont akkor írsz át egy szabályt, amikor épp pontot kapnék érte.'},
   {id:'g-e7',old:'Ha egyszer hagyod, hogy én írjam át a Grincs-szabályokat.',text:'Ha egyszer beírsz a Grincs-szabályok közé egy szabályt, amit én találtam ki.'},
-  {id:'g-r6',old:'Egy forralt bor a karácsonyi vásáron.',text:'Egy esti séta a karácsonyi fények között.'}
+  {id:'g-r6',old:'Egy forralt bor a karácsonyi vásáron.',text:'Egy esti séta a karácsonyi fények között.'},
+  {id:'g-f1',old:'Ricsi akkor is jóváírhat pontot, ha a Grincs szerint nem járt.',text:'A Mikulás akkor is jóváírhat pontot, ha a Grincs szerint nem járt.'},
+  {id:'g-f2',old:'Ricsi jó napokon dupla pontot is adhat.',text:'A Mikulás jó napokon dupla pontot is adhat.'},
+  {id:'g-f3',old:'A Grincs levon, Ricsi visszaír, a Grincs újra levon… A pontállás nem változik, de legalább nem unatkozunk.',text:'A Grincs levon, a Mikulás visszaír, a Grincs újra levon… A pontállás nem változik, de legalább nem unatkozunk.'}
 ];
 let fixed=false;
 function applyFixes(){

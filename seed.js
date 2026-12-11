@@ -174,7 +174,7 @@ export const SEED = [
   "type": "fine",
   "order": 1,
   "pts": 0,
-  "text": "Ricsi akkor is jóváírhat pontot, ha a Grincs szerint nem járt."
+  "text": "A Mikulás akkor is jóváírhat pontot, ha a Grincs szerint nem járt."
  },
  {
   "id": "g-f2",
@@ -182,7 +182,7 @@ export const SEED = [
   "type": "fine",
   "order": 2,
   "pts": 0,
-  "text": "Ricsi jó napokon dupla pontot is adhat."
+  "text": "A Mikulás jó napokon dupla pontot is adhat."
  },
  {
   "id": "g-f3",
@@ -190,7 +190,7 @@ export const SEED = [
   "type": "fine",
   "order": 3,
   "pts": 0,
-  "text": "A Grincs levon, Ricsi visszaír, a Grincs újra levon… A pontállás nem változik, de legalább nem unatkozunk."
+  "text": "A Grincs levon, a Mikulás visszaír, a Grincs újra levon… A pontállás nem változik, de legalább nem unatkozunk."
  },
  {
   "id": "g-f4",

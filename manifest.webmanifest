@@ -1,7 +1,7 @@
 {
   "name": "Pontgyűjtő",
   "short_name": "Pontgyűjtő",
-  "description": "Kétszemélyes pontgyűjtő és beváltó app – Ricsi és a Grincs",
+  "description": "Kétszemélyes pontgyűjtő és beváltó app – a Mikulás és a Grincs",
   "lang": "hu",
   "start_url": "./",
   "scope": "./",

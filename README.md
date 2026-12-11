@@ -1,6 +1,6 @@
 # Pontgyűjtő
 
-Kétszemélyes pontgyűjtő és beváltó app – Ricsi és a Grincs.
+Kétszemélyes pontgyűjtő és beváltó app – a Mikulás és a Grincs.
 
 - Az app egyetlen statikus oldal (`index.html`), GitHub Pages-en fut.
 - A pontok, a szabályok és az előzmények a Firebase Firestore-ban vannak (ingyenes Spark csomag).
