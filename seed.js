@@ -30,7 +30,7 @@ export const SEED = [
   "type": "earn",
   "order": 4,
   "pts": 20,
-  "text": "Ha a „mi a baj?” kérdésre nem „semmi” a válasz, hanem az igazság."
+  "text": "Ha a „mi a baj?” kérdésre nem „semmi” a válasz."
  },
  {
   "id": "g-e5",
@@ -54,7 +54,7 @@ export const SEED = [
   "type": "earn",
   "order": 7,
   "pts": 50,
-  "text": "Ha egyszer hagyod, hogy én írjam át a Grincs-szabályokat."
+  "text": "Ha egyszer beírsz a Grincs-szabályok közé egy szabályt, amit én találtam ki."
  },
  {
   "id": "g-p1",
@@ -78,7 +78,7 @@ export const SEED = [
   "type": "penalty",
   "order": 3,
   "pts": 20,
-  "text": "Ha a Grincs-szabályokat menet közben átírod."
+  "text": "Ha pont akkor írsz át egy szabályt, amikor épp pontot kapnék érte."
  },
  {
   "id": "g-p4",

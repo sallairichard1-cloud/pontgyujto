@@ -277,6 +277,18 @@ async function addEntry(acct,delta,label,kind){
   try{await setDoc(doc(fdb,P('entries',id)),d);toast(`${fmt(delta)} pont – ${NAME[acct]}`,()=>deleteDoc(doc(fdb,P('entries',id))).catch(err))}catch(e){err(e)}
 }
 
+// Egyszeri szövegjavítások: csak akkor módosítanak, ha a sorban még pontosan a régi szöveg áll.
+const FIXES=[
+  {id:'g-e4',old:'Ha a „mi a baj?” kérdésre nem „semmi” a válasz, hanem az igazság.',text:'Ha a „mi a baj?” kérdésre nem „semmi” a válasz.'},
+  {id:'g-p3',old:'Ha a Grincs-szabályokat menet közben átírod.',text:'Ha pont akkor írsz át egy szabályt, amikor épp pontot kapnék érte.'},
+  {id:'g-e7',old:'Ha egyszer hagyod, hogy én írjam át a Grincs-szabályokat.',text:'Ha egyszer beírsz a Grincs-szabályok közé egy szabályt, amit én találtam ki.'}
+];
+let fixed=false;
+function applyFixes(){
+  if(fixed)return;fixed=true;
+  for(const f of FIXES){const c=catalog.find(x=>x.id===f.id);if(c&&c.text===f.old)updateDoc(doc(fdb,P('catalog',f.id)),{text:f.text}).catch(()=>{})}
+}
+
 async function maybeSeed(){
   if(asked)return;asked=true;
   const meta=await getDoc(doc(fdb,P('meta','info'))).catch(()=>null);
@@ -300,10 +312,11 @@ function start(){
     const server=!s.metadata.fromCache;
     if(catalog.length||server)catReady=true;
     if(server&&!catalog.length)maybeSeed();
+    if(server&&catalog.length)applyFixes();
     renderPanelSafe();
   },e=>setStatus('Nem sikerült betölteni a szabályokat: '+e.message)));
 }
-function logout(){unsub.forEach(f=>f());unsub=[];store.del('pg-room');store.del('pg-me');me=null;pick=null;document.querySelectorAll('[data-pick]').forEach(x=>x.setAttribute('aria-pressed','false'));room=null;entries=[];catalog=[];catReady=entReady=asked=false;for(const k in prev)delete prev[k];renderAll();$('#code').value='';$('#lockerr').textContent='';$('#lock').hidden=false}
+function logout(){unsub.forEach(f=>f());unsub=[];store.del('pg-room');store.del('pg-me');me=null;pick=null;document.querySelectorAll('[data-pick]').forEach(x=>x.setAttribute('aria-pressed','false'));room=null;entries=[];catalog=[];catReady=entReady=asked=fixed=false;for(const k in prev)delete prev[k];renderAll();$('#code').value='';$('#lockerr').textContent='';$('#lock').hidden=false}
 
 let pick=null;
 document.querySelectorAll('[data-pick]').forEach(b=>b.addEventListener('click',()=>{pick=b.dataset.pick;document.querySelectorAll('[data-pick]').forEach(x=>x.setAttribute('aria-pressed',x===b))}));
