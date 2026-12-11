@@ -279,7 +279,7 @@ async function addEntry(acct,delta,label,kind){
 
 // Egyszeri szövegjavítások: csak akkor módosítanak, ha a sorban még pontosan a régi szöveg áll.
 const FIXES=[
-  {id:'g-e4',old:'Ha a „mi a baj?” kérdésre nem „semmi” a válasz, hanem az igazság.',text:'Ha a „mi a baj?” kérdésre nem „semmi” a válasz.'},
+  {id:'g-e4',old:['Ha a „mi a baj?” kérdésre nem „semmi” a válasz, hanem az igazság.','Ha a „mi a baj?” kérdésre nem „semmi” a válasz.'],text:'Ha a „mi a baj?” kérdésre a „semmi” helyett elmondod, mi bánt.'},
   {id:'g-p3',old:'Ha a Grincs-szabályokat menet közben átírod.',text:'Ha pont akkor írsz át egy szabályt, amikor épp pontot kapnék érte.'},
   {id:'g-e7',old:'Ha egyszer hagyod, hogy én írjam át a Grincs-szabályokat.',text:'Ha egyszer beírsz a Grincs-szabályok közé egy szabályt, amit én találtam ki.'},
   {id:'g-r6',old:'Egy forralt bor a karácsonyi vásáron.',text:'Egy esti séta a karácsonyi fények között.'}
@@ -287,7 +287,7 @@ const FIXES=[
 let fixed=false;
 function applyFixes(){
   if(fixed)return;fixed=true;
-  for(const f of FIXES){const c=catalog.find(x=>x.id===f.id);if(c&&c.text===f.old)updateDoc(doc(fdb,P('catalog',f.id)),{text:f.text}).catch(()=>{})}
+  for(const f of FIXES){const c=catalog.find(x=>x.id===f.id);if(c&&[].concat(f.old).includes(c.text))updateDoc(doc(fdb,P('catalog',f.id)),{text:f.text}).catch(()=>{})}
 }
 
 async function maybeSeed(){

@@ -30,7 +30,7 @@ export const SEED = [
   "type": "earn",
   "order": 4,
   "pts": 20,
-  "text": "Ha a „mi a baj?” kérdésre nem „semmi” a válasz."
+  "text": "Ha a „mi a baj?” kérdésre a „semmi” helyett elmondod, mi bánt."
  },
  {
   "id": "g-e5",
