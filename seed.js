@@ -134,7 +134,7 @@ export const SEED = [
   "type": "reward",
   "order": 6,
   "pts": 40,
-  "text": "Egy forralt bor a karácsonyi vásáron."
+  "text": "Egy esti séta a karácsonyi fények között."
  },
  {
   "id": "g-r7",
