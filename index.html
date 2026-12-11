@@ -33,7 +33,14 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 .top p{margin:6px 0 0;font-weight:700;opacity:.9}
 .who{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-weight:800;font-size:14px}
 .who button{min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--lime);background:transparent;color:#f4f9ec;font-weight:800}
-.who button[aria-pressed=true]{background:var(--lime);color:var(--deep)}
+.who b{color:var(--lime)}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pick button{min-height:48px;border-radius:12px;border:2px solid var(--lime);background:transparent;color:#f4f9ec;font-weight:800}
+.pick button[aria-pressed=true]{background:var(--lime);color:var(--deep)}
+.lockq{font-weight:800;opacity:1!important;margin-top:4px!important}
+.info{display:grid;grid-template-columns:58px minmax(0,1fr);align-items:center;gap:12px;min-height:48px;padding:8px 12px;border-radius:12px;border:1px dashed var(--line)}
+.info .pts{font-weight:800;font-size:20px;white-space:nowrap;color:var(--mut)}
+.info.penalty .pts{color:var(--red);opacity:.7}
 
 .scores{max-width:calc(1040px + 2*max(5vw,16px));margin:-72px auto 0;padding:0 max(5vw,16px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,2vw,20px)}
 .score{text-align:left;border:0;border-radius:20px;padding:16px clamp(14px,3vw,24px) 18px;background:var(--card);box-shadow:0 12px 30px rgba(8,30,14,.2);display:grid;gap:4px;min-height:150px;transition:box-shadow .2s}
@@ -110,8 +117,10 @@ footer button{background:none;border:0;padding:8px 0;color:var(--mut);text-decor
   <form class="in" id="lockform">
     <img src="icon-192.png" alt="">
     <h1>Pontgyűjtő</h1>
-    <p>Írd be a közös kódot, amit Ricsitől kaptál. Csak egyszer kell, utána a telefon megjegyzi.</p>
+    <p>Írd be a közös kódot, és válaszd ki, ki vagy. Csak egyszer kell, utána a telefon megjegyzi.</p>
     <input id="code" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Közös kód" aria-label="Közös kód">
+    <p class="lockq">Ki vagy?</p>
+    <div class="pick" role="group" aria-label="Ki vagy?"><button type="button" data-pick="richie" aria-pressed="false">Ricsi</button><button type="button" data-pick="grincs" aria-pressed="false">A Grincs</button></div>
     <button class="btn">Belépés</button>
     <p class="err" id="lockerr" aria-live="polite"></p>
   </form>
@@ -123,11 +132,7 @@ footer button{background:none;border:0;padding:8px 0;color:var(--mut);text-decor
       <h1>A Grincs pontgyűjtője</h1>
       <p>Karácsonyi különkiadás · Ricsi &amp; a Grincs</p>
     </div>
-    <div class="who" role="group" aria-label="Ki vagy?">
-      <span>Ki vagy?</span>
-      <button data-me="richie" aria-pressed="false">Ricsi</button>
-      <button data-me="grincs" aria-pressed="false">A Grincs</button>
-    </div>
+    <div class="who" id="whoami"></div>
   </div>
 </header>
 
@@ -195,6 +200,10 @@ async function roomId(code){
   return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('');
 }
 
+const canScore=a=>!!me&&a!==me;      // pontot adni/levonni csak a másiknak lehet
+const canRedeem=a=>!!me&&a===me;     // jutalmat beváltani csak a saját pontjaiból
+const canEditRules=a=>!!me&&a!==me;  // a szabályokat az írja, aki a pontokat adja
+const OTHER={richie:'a Grincs',grincs:'Ricsi'};
 function setStatus(t){$('#status').textContent=t}
 function items(a,type){return catalog.filter(c=>c.acct===a&&c.type===type).sort((x,y)=>(x.order??0)-(y.order??0)||(x.pts??0)-(y.pts??0))}
 function bal(a){return entries.reduce((s,e)=>s+(e.acct===a?(+e.delta||0):0),0)}
@@ -208,7 +217,7 @@ function renderScores(){
     if(entReady)prev[a]=b;
     document.querySelector(`.score[data-acct=${a}]`).setAttribute('aria-pressed',a===tab);
   }
-  document.querySelectorAll('[data-me]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.me===me));
+  $('#whoami').innerHTML=me?'Belépve: <b>'+esc(me==='richie'?'Ricsi':'a Grincs')+'</b>':'';
 }
 
 function sec(a,type,title,b){
@@ -217,12 +226,15 @@ function sec(a,type,title,b){
     rows=list.map(c=>`<div class="ed" data-id="${esc(c.id)}"><input type="number" inputmode="numeric" min="0" aria-label="Pont" data-f="pts" value="${esc(c.pts)}"><input data-f="text" aria-label="Szöveg" value="${esc(c.text)}"><button class="x" data-del="${esc(c.id)}" aria-label="Sor törlése">✕</button></div>`).join('')+`<button class="btn add" data-add="${type}">+ Új sor</button>`;
   }else if(!list.length){
     rows='<p class="sub">Még üres – a „Szabályok szerkesztése” gombbal tölthetsz bele.</p>';
+  }else if(type==='reward'?!canRedeem(a):!canScore(a)){
+    rows=list.map(c=>{const p=Math.abs(+c.pts||0);return `<div class="info ${type}"><span class="pts">${type==='penalty'?fmt(-p):type==='earn'?fmt(p):p}</span><span>${esc(c.text)}</span></div>`}).join('');
   }else rows=list.map(c=>{
     const p=Math.abs(+c.pts||0);
     if(type==='reward'){const ok=b>=p;return `<button class="row reward" data-act="${esc(c.id)}" ${ok?'':'disabled'}><span class="pts">${p}</span><span>${esc(c.text)}</span><span class="go">${ok?'Bevált':'még '+(p-b)}</span></button>`}
     return `<button class="row ${type}" data-act="${esc(c.id)}"><span class="pts">${fmt(type==='penalty'?-p:p)}</span><span>${esc(c.text)}</span><span class="go">${type==='penalty'?'Levon':'Jár'}</span></button>`;
   }).join('');
-  const hint=edit?'':type==='reward'?'<p class="hint">Koppints egy jutalomra a beváltáshoz.</p>':'<p class="hint">Koppints egy sorra, és már jár (vagy megy) a pont.</p>';
+  const own=type==='reward'?canRedeem(a):canScore(a);
+  const hint=edit?'':!own?(type==='reward'?`<p class="hint">Ezeket ${a==='richie'?'Ricsi':'a Grincs'} válthatja be a saját pontjaiból.</p>`:`<p class="hint">Ezeket a pontokat ${OTHER[a]} adja vagy vonja le.</p>`):type==='reward'?'<p class="hint">Koppints egy jutalomra a beváltáshoz.</p>':'<p class="hint">Koppints egy sorra, és már jár (vagy megy) a pont.</p>';
   return `<section><h3>${title}</h3>${hint}<div class="list">${rows}</div></section>`;
 }
 function textSec(a,type,title){
@@ -236,10 +248,12 @@ function renderPanel(){
   const a=tab,b=bal(a);
   $('#ph2').textContent=a==='richie'?'Ricsi pontjai':'A Grincs pontjai';
   $('#phsub').textContent=a==='richie'?'A szabályokat a Grincs hozza, reklamációt nem fogadunk!':'Ricsi szabályai szerint.';
+  if(edit&&!canEditRules(a))edit=false;
+  $('#edit').hidden=!canEditRules(a);
   $('#edit').textContent=edit?'Kész':'Szabályok szerkesztése';
   $('#edit').className=edit?'btn solid':'btn';
   if(!catReady){$('#cols').innerHTML='<p class="sub">Szabályok betöltése…</p>';return}
-  const custom=edit?'':`<section><h3>Egyéni pont</h3><p class="hint">Bármi, ami nincs a listán – mínusz is lehet.</p><form class="custom" id="cf"><input type="number" inputmode="numeric" id="cp" placeholder="±pont" aria-label="Pont (mínusz is lehet)"><input id="ct" placeholder="${a==='richie'?'pl. Önkényes Grincs-levonás':'pl. Ma extra édes volt'}" aria-label="Miért"><button class="btn solid">Rögzít</button></form></section>`;
+  const custom=edit||!canScore(a)?'':`<section><h3>Egyéni pont</h3><p class="hint">Bármi, ami nincs a listán – mínusz is lehet.</p><form class="custom" id="cf"><input type="number" inputmode="numeric" id="cp" placeholder="±pont" aria-label="Pont (mínusz is lehet)"><input id="ct" placeholder="${a==='richie'?'pl. Önkényes Grincs-levonás':'pl. Ma extra édes volt'}" aria-label="Miért"><button class="btn solid">Rögzít</button></form></section>`;
   $('#cols').innerHTML=`<div class="col">${sec(a,'earn','Így szerezhetsz pontot',b)}${sec(a,'penalty','Pontlevonások',b)}${custom}</div><div class="col">${sec(a,'reward','Jutalmak',b)}${textSec(a,'prize','Főnyeremény')}${textSec(a,'fine','Apró betűs rész')}</div>`;
   if(focusId){const i=document.querySelector(`.ed[data-id="${CSS.escape(focusId)}"] input[data-f=text]`);focusId=null;if(i)i.focus()}
 }
@@ -248,7 +262,7 @@ function renderPanelSafe(){if(busy()){dirty=true;return}dirty=false;renderPanel(
 $('#cols').addEventListener('focusout',()=>setTimeout(()=>{if(dirty&&!busy())renderPanelSafe()},0));
 function renderHist(){
   const l=entries.filter(e=>e.acct===tab).sort((x,y)=>(y.at||0)-(x.at||0)).slice(0,50);
-  $('#hist').innerHTML=!entReady?'<li class="sub">Betöltés…</li>':l.length?l.map(e=>{const d=+e.delta||0;return `<li><span><b>${esc(e.label)}</b><small>${esc(when(e.at))}${NAME[e.by]?' · '+esc(NAME[e.by])+' rögzítette':''}</small></span><span class="d ${d<0?'neg':''}">${fmt(d)}</span><button class="x" data-undo="${esc(e.id)}" aria-label="Bejegyzés törlése">✕</button></li>`}).join(''):'<li class="sub">Még nincs bejegyzés. Kezdődhet a pontvadászat!</li>';
+  $('#hist').innerHTML=!entReady?'<li class="sub">Betöltés…</li>':l.length?l.map(e=>{const d=+e.delta||0;return `<li><span><b>${esc(e.label)}</b><small>${esc(when(e.at))}${NAME[e.by]?' · '+esc(NAME[e.by])+' rögzítette':''}</small></span><span class="d ${d<0?'neg':''}">${fmt(d)}</span>${e.by===me?`<button class="x" data-undo="${esc(e.id)}" aria-label="Bejegyzés törlése">✕</button>`:'<span></span>'}</li>`}).join(''):'<li class="sub">Még nincs bejegyzés. Kezdődhet a pontvadászat!</li>';
 }
 function renderAll(){renderScores();renderPanelSafe();renderHist()}
 
@@ -289,12 +303,16 @@ function start(){
     renderPanelSafe();
   },e=>setStatus('Nem sikerült betölteni a szabályokat: '+e.message)));
 }
-function logout(){unsub.forEach(f=>f());unsub=[];store.del('pg-room');room=null;entries=[];catalog=[];catReady=entReady=asked=false;for(const k in prev)delete prev[k];renderAll();$('#code').value='';$('#lockerr').textContent='';$('#lock').hidden=false}
+function logout(){unsub.forEach(f=>f());unsub=[];store.del('pg-room');store.del('pg-me');me=null;pick=null;document.querySelectorAll('[data-pick]').forEach(x=>x.setAttribute('aria-pressed','false'));room=null;entries=[];catalog=[];catReady=entReady=asked=false;for(const k in prev)delete prev[k];renderAll();$('#code').value='';$('#lockerr').textContent='';$('#lock').hidden=false}
 
+let pick=null;
+document.querySelectorAll('[data-pick]').forEach(b=>b.addEventListener('click',()=>{pick=b.dataset.pick;document.querySelectorAll('[data-pick]').forEach(x=>x.setAttribute('aria-pressed',x===b))}));
 $('#lockform').addEventListener('submit',async e=>{
   e.preventDefault();const c=$('#code').value;
   if(c.trim().length<6){$('#lockerr').textContent='A kód legalább 6 karakter.';return}
+  if(!pick){$('#lockerr').textContent='Válaszd ki, ki vagy.';return}
   if(!crypto.subtle){$('#lockerr').textContent='Ez a böngésző nem támogatja. Nyisd meg Safariban vagy Chrome-ban.';return}
+  me=pick;store.set('pg-me',me);tab=me==='richie'?'grincs':'richie';store.set('pg-tab',tab);
   room=await roomId(c);store.set('pg-room',room);start();
 });
 $('#logout').addEventListener('click',async()=>{if(await ask('Kilépés?','Ezen a telefonon újra be kell majd írni a közös kódot. A pontok megmaradnak.','Kilépek','Mégse'))logout()});
@@ -302,15 +320,16 @@ $('#logout').addEventListener('click',async()=>{if(await ask('Kilépés?','Ezen 
 document.addEventListener('click',async e=>{
   const t=e.target.closest('button');if(!t)return;
   if(t.dataset.acct){tab=t.dataset.acct;store.set('pg-tab',tab);renderAll();return}
-  if(t.dataset.me){me=t.dataset.me;store.set('pg-me',me);renderScores();return}
-  if(t.id==='edit'){edit=!edit;renderPanel();return}
+  if(t.id==='edit'){if(canEditRules(tab)){edit=!edit;renderPanel()}return}
   if(!room)return;
   if(t.dataset.act){
     const c=catalog.find(x=>x.id===t.dataset.act);if(!c)return;const p=Math.abs(+c.pts||0);
+    if(c.type==='reward'?!canRedeem(tab):!canScore(tab))return;
     if(c.type==='reward'){if(await ask('Beváltod?',`„${c.text}” – ${NAME[tab]} egyenlegéből ${p} pont lemegy.`))addEntry(tab,-p,'Beváltva: '+c.text,'redeem')}
     else addEntry(tab,c.type==='penalty'?-p:p,c.text,c.type);
     return;
   }
+  if((t.dataset.add||t.dataset.del)&&!canEditRules(tab))return;
   if(t.dataset.add){
     const type=t.dataset.add,same=items(tab,type),id=uid();
     const order=same.reduce((m,c)=>Math.max(m,c.order||0),0)+1;
@@ -324,19 +343,20 @@ document.addEventListener('click',async e=>{
     return;
   }
   if(t.dataset.undo){
-    const en=entries.find(x=>x.id===t.dataset.undo);if(!en)return;const {id,...data}=en;
+    const en=entries.find(x=>x.id===t.dataset.undo);if(!en||en.by!==me)return;const {id,...data}=en;
     deleteDoc(doc(fdb,P('entries',id))).then(()=>toast('Bejegyzés törölve',()=>setDoc(doc(fdb,P('entries',id)),data).catch(err))).catch(err);
   }
 });
 document.addEventListener('submit',e=>{
   if(e.target.id!=='cf')return;e.preventDefault();
+  if(!canScore(tab))return;
   const p=parseInt($('#cp').value,10),txt=$('#ct').value.trim();
   if(!p){$('#cp').focus();toast('Adj meg egy pontszámot (pl. 10 vagy -5).');return}
   addEntry(tab,p,txt||(p>0?'Egyéni jutalompont':'Egyéni levonás'),'custom');
   $('#cp').value='';$('#ct').value='';
 });
 document.addEventListener('change',e=>{
-  const i=e.target;if(!i.dataset||!i.dataset.f||!room)return;
+  const i=e.target;if(!i.dataset||!i.dataset.f||!room||!canEditRules(tab))return;
   const id=i.closest('.ed').dataset.id,f=i.dataset.f;
   const v=f==='pts'?Math.abs(parseInt(i.value,10)||0):i.value.trim();
   const c=catalog.find(x=>x.id===id);if(c&&c[f]===v)return;
@@ -345,7 +365,8 @@ document.addEventListener('change',e=>{
 
 renderAll();
 room=store.get('pg-room');
-if(room&&/^[0-9a-f]{64}$/.test(room))start();else{room=null;$('#lock').hidden=false}
+if(me!=='richie'&&me!=='grincs')me=null;
+if(room&&/^[0-9a-f]{64}$/.test(room)&&me)start();else{room=null;$('#lock').hidden=false}
 </script>
 </body>
 </html>
