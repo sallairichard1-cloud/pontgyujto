@@ -91,6 +91,8 @@ input{min-height:44px;font-size:16px;padding:0 12px;border-radius:10px;border:1p
 .hist .d{font-family:"Baloo 2";font-weight:800;font-size:20px;white-space:nowrap;color:var(--acc)}
 .hist .d.neg{color:var(--red)}
 .hist li.sub{display:block}
+.hist li.rule b{font-weight:700}
+.hist .tag{font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px;border:1px dashed var(--mut);color:var(--mut);white-space:nowrap}
 footer{padding:0 max(5vw,16px) calc(40px + env(safe-area-inset-bottom));color:var(--mut);font-size:13px}
 footer button{background:none;border:0;padding:8px 0;color:var(--mut);text-decoration:underline;font-size:13px}
 
@@ -262,8 +264,8 @@ function busy(){const e=document.activeElement;return e&&e.tagName==='INPUT'&&$(
 function renderPanelSafe(){if(busy()){dirty=true;return}dirty=false;renderPanel()}
 $('#cols').addEventListener('focusout',()=>setTimeout(()=>{if(dirty&&!busy())renderPanelSafe()},0));
 function renderHist(){
-  const l=entries.filter(e=>e.acct===tab).sort((x,y)=>(y.at||0)-(x.at||0)).slice(0,50);
-  $('#hist').innerHTML=!entReady?'<li class="sub">Betöltés…</li>':l.length?l.map(e=>{const d=+e.delta||0;return `<li><span><b>${esc(e.label)}</b><small>${esc(when(e.at))}${NAME[e.by]?' · '+esc(NAME[e.by])+' rögzítette':''}</small></span><span class="d ${d<0?'neg':''}">${fmt(d)}</span>${e.by===me?`<button class="x" data-undo="${esc(e.id)}" aria-label="Bejegyzés törlése">✕</button>`:'<span></span>'}</li>`}).join(''):'<li class="sub">Még nincs bejegyzés. Kezdődhet a pontvadászat!</li>';
+  const l=entries.filter(e=>e.acct===tab).sort((x,y)=>(y.at||0)-(x.at||0)).slice(0,80);
+  $('#hist').innerHTML=!entReady?'<li class="sub">Betöltés…</li>':l.length?l.map(e=>{const d=+e.delta||0;if(e.kind==='rule')return `<li class="rule"><span><b>${esc(e.label)}</b><small>${esc(when(e.at))}${NAME[e.by]?' · '+esc(NAME[e.by]):''}</small></span><span class="tag">szabály</span><span></span></li>`;return `<li><span><b>${esc(e.label)}</b><small>${esc(when(e.at))}${NAME[e.by]?' · '+esc(NAME[e.by])+' rögzítette':''}</small></span><span class="d ${d<0?'neg':''}">${fmt(d)}</span>${e.by===me?`<button class="x" data-undo="${esc(e.id)}" aria-label="Bejegyzés törlése">✕</button>`:'<span></span>'}</li>`}).join(''):'<li class="sub">Még nincs bejegyzés. Kezdődhet a pontvadászat!</li>';
 }
 function renderAll(){renderScores();renderPanelSafe();renderHist()}
 
@@ -292,6 +294,14 @@ let fixed=false;
 function applyFixes(){
   if(fixed)return;fixed=true;
   for(const f of FIXES){const c=catalog.find(x=>x.id===f.id);if(c&&[].concat(f.old).includes(c.text))updateDoc(doc(fdb,P('catalog',f.id)),{text:f.text}).catch(()=>{})}
+}
+
+// Szabályváltozás naplózása az előzményekbe (pontállást nem befolyásolja, nem törölhető)
+const SECT={earn:'pontszerzés',penalty:'levonás',reward:'jutalom',prize:'főnyeremény',fine:'apró betűs rész'};
+const q=t=>'„'+String(t||'').trim()+'”';
+function logRule(acct,label){
+  if(!room||!me)return;
+  setDoc(doc(fdb,P('entries',uid())),{acct,delta:0,label,kind:'rule',at:Date.now(),by:me}).catch(()=>{});
 }
 
 async function maybeSeed(){
@@ -359,11 +369,14 @@ document.addEventListener('click',async e=>{
   }
   if(t.dataset.del){
     const c=catalog.find(x=>x.id===t.dataset.del);if(!c)return;const {id,...data}=c;
-    deleteDoc(doc(fdb,P('catalog',id))).then(()=>toast('Sor törölve',()=>setDoc(doc(fdb,P('catalog',id)),data).catch(err))).catch(err);
+    deleteDoc(doc(fdb,P('catalog',id))).then(()=>{
+      if(data.text)logRule(data.acct,`Szabály törölve (${SECT[data.type]||'szabály'}): ${q(data.text)}`);
+      toast('Sor törölve',()=>setDoc(doc(fdb,P('catalog',id)),data).then(()=>{if(data.text)logRule(data.acct,`Szabály visszaállítva (${SECT[data.type]||'szabály'}): ${q(data.text)}`)}).catch(err));
+    }).catch(err);
     return;
   }
   if(t.dataset.undo){
-    const en=entries.find(x=>x.id===t.dataset.undo);if(!en||en.by!==me)return;const {id,...data}=en;
+    const en=entries.find(x=>x.id===t.dataset.undo);if(!en||en.by!==me||en.kind==='rule')return;const {id,...data}=en;
     deleteDoc(doc(fdb,P('entries',id))).then(()=>toast('Bejegyzés törölve',()=>setDoc(doc(fdb,P('entries',id)),data).catch(err))).catch(err);
   }
 });
@@ -380,7 +393,14 @@ document.addEventListener('change',e=>{
   const id=i.closest('.ed').dataset.id,f=i.dataset.f;
   const v=f==='pts'?Math.abs(parseInt(i.value,10)||0):i.value.trim();
   const c=catalog.find(x=>x.id===id);if(c&&c[f]===v)return;
-  updateDoc(doc(fdb,P('catalog',id)),{[f]:v}).catch(err);
+  updateDoc(doc(fdb,P('catalog',id)),{[f]:v}).then(()=>{
+    if(!c)return;const sec=SECT[c.type]||'szabály';
+    if(f==='text'){
+      if(!c.text&&v)logRule(c.acct,`Új szabály (${sec}): ${q(v)}${['prize','fine'].includes(c.type)?'':' – '+(c.pts||0)+' pont'}`);
+      else if(c.text&&!v)logRule(c.acct,`Szabály szövege törölve (${sec}): ${q(c.text)}`);
+      else if(v)logRule(c.acct,`Szabály átírva (${sec}): ${q(c.text)} → ${q(v)}`);
+    }else if(c.text&&(c.pts||0)!==v)logRule(c.acct,`Pont módosítva (${sec}): ${q(c.text)}: ${c.pts||0} → ${v}`);
+  }).catch(err);
 });
 
 renderAll();
