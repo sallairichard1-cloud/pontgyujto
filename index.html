@@ -258,11 +258,12 @@ function renderPanel(){
   if(!catReady){$('#cols').innerHTML=slow?'<div><p class="sub">Nem sikerül betölteni a szabályokat. Nézd meg, van-e internet, és próbáld újra.</p><button class="btn solid" id="retry" style="margin-top:10px">Újrapróbálom</button></div>':'<p class="sub">Szabályok betöltése…</p>';return}
   const custom=edit||!canScore(a)?'':`<section><h3>Egyéni pont</h3><p class="hint">Bármi, ami nincs a listán – mínusz is lehet.</p><form class="custom" id="cf"><input type="number" inputmode="numeric" id="cp" placeholder="±pont" aria-label="Pont (mínusz is lehet)"><input id="ct" placeholder="${a==='richie'?'pl. Önkényes Grincs-levonás':'pl. Ma extra édes volt'}" aria-label="Miért"><button class="btn solid">Rögzít</button></form></section>`;
   $('#cols').innerHTML=`<div class="col">${sec(a,'earn','Így szerezhetsz pontot',b)}${sec(a,'penalty','Pontlevonások',b)}${custom}</div><div class="col">${sec(a,'reward','Jutalmak',b)}${textSec(a,'prize','Főnyeremény')}${textSec(a,'fine','Apró betűs rész')}</div>`;
-  if(focusId){const i=document.querySelector(`.ed[data-id="${CSS.escape(focusId)}"] input[data-f=text]`);focusId=null;if(i)i.focus()}
+  if(focusId){const i=document.querySelector(`.ed[data-id="${CSS.escape(focusId)}"] input[data-f=text]`);if(i){focusId=null;i.focus()}}
 }
 function busy(){const e=document.activeElement;return e&&e.tagName==='INPUT'&&$('#cols').contains(e)}
 function renderPanelSafe(){if(busy()){dirty=true;return}dirty=false;renderPanel()}
-$('#cols').addEventListener('focusout',()=>setTimeout(()=>{if(dirty&&!busy())renderPanelSafe()},0));
+// Késleltetett újrarajzolás: ha a mezőből egy gombra koppintasz, a koppintás ne vesszen el
+$('#cols').addEventListener('focusout',()=>setTimeout(()=>{if(dirty&&!busy())renderPanelSafe()},350));
 function renderHist(){
   const l=entries.filter(e=>e.acct===tab).sort((x,y)=>(y.at||0)-(x.at||0)).slice(0,80);
   $('#hist').innerHTML=!entReady?'<li class="sub">Betöltés…</li>':l.length?l.map(e=>{const d=+e.delta||0;if(e.kind==='rule')return `<li class="rule"><span><b>${esc(e.label)}</b><small>${esc(when(e.at))}${NAME[e.by]?' · '+esc(NAME[e.by]):''}</small></span><span class="tag">szabály</span><span></span></li>`;return `<li><span><b>${esc(e.label)}</b><small>${esc(when(e.at))}${NAME[e.by]?' · '+esc(NAME[e.by])+' rögzítette':''}</small></span><span class="d ${d<0?'neg':''}">${fmt(d)}</span>${e.by===me?`<button class="x" data-undo="${esc(e.id)}" aria-label="Bejegyzés törlése">✕</button>`:'<span></span>'}</li>`}).join(''):'<li class="sub">Még nincs bejegyzés. Kezdődhet a pontvadászat!</li>';
